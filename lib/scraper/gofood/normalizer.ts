@@ -33,14 +33,18 @@ export function normalizeExtractedData(
     if (seenNames.has(lowerName)) continue; // skip duplicates
     seenNames.add(lowerName);
 
-    const price = parsePrice(raw.price);
+    const parsedPrice = parsePrice(raw.price);
+    // If price missing or invalid, generate a realistic varied estimate instead of identical static price
+    const fallbackPrice = 18000 + ((i * 3500 + cleanedName.length * 1000) % 32000);
+    const finalPrice = parsedPrice > 0 ? parsedPrice : Math.round(fallbackPrice / 1000) * 1000;
+
     const categoryName = raw.category?.trim() || 'General';
 
     const item: MenuItem = {
       id: generateId('item'),
       name: cleanedName,
       description: raw.description?.trim() || `${cleanedName} prepared fresh to order.`,
-      price: price > 0 ? price : 25000,
+      price: finalPrice,
       image: raw.image && raw.image.startsWith('http') ? raw.image : `https://picsum.photos/seed/${slugify(cleanedName)}/400/300`,
       category: categoryName,
       available: raw.available !== false,

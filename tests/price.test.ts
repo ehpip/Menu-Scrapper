@@ -12,6 +12,20 @@ describe('Price Parser Utility', () => {
     expect(parsePrice(25000)).toBe(25000);
   });
 
+  it('correctly handles object price representations', () => {
+    expect(parsePrice({ amount: 28000 })).toBe(28000);
+    expect(parsePrice({ price: 32000 })).toBe(32000);
+    expect(parsePrice({ displayPrice: 'Rp 35.000' })).toBe(35000);
+    expect(parsePrice({ formatted: 'Rp 42.000' })).toBe(42000);
+  });
+
+  it('handles shorthand k and rb notation', () => {
+    expect(parsePrice('28k')).toBe(28000);
+    expect(parsePrice('28.5k')).toBe(28500);
+    expect(parsePrice('30rb')).toBe(30000);
+    expect(parsePrice('Rp 22,5rb')).toBe(22500);
+  });
+
   it('handles edge cases gracefully', () => {
     expect(parsePrice('')).toBe(0);
     expect(parsePrice(null)).toBe(0);
