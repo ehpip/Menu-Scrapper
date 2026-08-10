@@ -31,7 +31,7 @@ export function extractDataFromHtml(html: string): RawExtractedData {
     }
   }
 
-  // Enrich item availability status by cross-referencing HTML DOM
+  // Enrich item availability status and image URLs by cross-referencing HTML DOM
   if (result.rawItems && result.rawItems.length > 0) {
     for (const item of result.rawItems) {
       if (item.available !== false) {
@@ -40,10 +40,44 @@ export function extractDataFromHtml(html: string): RawExtractedData {
           item.available = false;
         }
       }
+      if (!item.image || !item.image.startsWith('http')) {
+        const domImg = checkItemDomImage($, item.name);
+        if (domImg) {
+          item.image = domImg;
+        }
+      }
     }
   }
 
   return result;
+}
+
+function checkItemDomImage($: cheerio.CheerioAPI, itemName: string): string {
+  if (!itemName) return '';
+  const cleanTargetName = itemName.trim().toLowerCase();
+
+  const matchingElements = $('h1, h2, h3, h4, h5, h6, [class*="title"], [class*="name"], p, span')
+    .filter((_, el) => {
+      const text = $(el).text().trim().toLowerCase();
+      return text === cleanTargetName || (text.length > 3 && cleanTargetName.includes(text));
+    })
+    .toArray();
+
+  for (const nameEl of matchingElements) {
+    const container = $(nameEl).closest(
+      '[class*="card"], [class*="item"], [class*="bg-gf-background-fill-primary"], article, li, div.relative'
+    );
+
+    if (container.length > 0) {
+      const img = container.find('img').first();
+      const src = img.attr('src') || img.attr('data-src') || img.attr('srcset')?.split(' ')[0] || '';
+      if (src && src.startsWith('http')) {
+        return src;
+      }
+    }
+  }
+
+  return '';
 }
 
 function checkItemDomAvailability($: cheerio.CheerioAPI, itemName: string): boolean | null {

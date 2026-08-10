@@ -60,13 +60,13 @@ describe('Real GoFood Full Page Extraction', () => {
             <h2>Buy 1 Discount 3.100</h2>
             <div class="bg-gf-background-fill-primary rounded-2xl">
               <h3>Choco Madeleine</h3>
-              <img class="object-cover grayscale" src="test.jpg" />
+              <img class="object-cover grayscale" src="https://i.gojekapi.com/darkroom/test1.jpg" />
               <span class="text-gf-background-fill-brand">Out of stock</span>
               <button disabled="">Add</button>
             </div>
             <div class="bg-gf-background-fill-primary rounded-2xl">
               <h3>Iced Shaken Creamy Latte</h3>
-              <img class="object-cover" src="test2.jpg" />
+              <img class="object-cover" src="https://i.gojekapi.com/darkroom/test2.jpg" />
               <button>Add</button>
             </div>
           </div>
@@ -95,7 +95,9 @@ describe('Real GoFood Full Page Extraction', () => {
     const trioBiscoff = result.rawItems.find((i) => i.name === 'Trio Biscoff Series');
 
     expect(chocoMadeleine?.available).toBe(false);
+    expect(chocoMadeleine?.image).toBe('https://i.gojekapi.com/darkroom/test1.jpg');
     expect(creamyLatte?.available).toBe(true);
+    expect(creamyLatte?.image).toBe('https://i.gojekapi.com/darkroom/test2.jpg');
     expect(temenNgopi?.available).toBe(true);
     expect(trioBiscoff?.available).toBe(false);
   });
