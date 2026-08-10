@@ -1,0 +1,6 @@
+{
+  "name": "GoFood Menu Scraper",
+  "description": "Extract restaurant menus from GoFood pages and generate clean dummy data for development and testing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
