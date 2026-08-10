@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gofoodUrlSchema } from '@/lib/scraper/gofood/validators';
 import { scrapeGofoodMenu, parseRawHtmlMenu } from '@/lib/scraper/gofood/parser';
+import { pruneHtmlContent } from '@/lib/scraper/gofood/cleaner';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function POST(req: NextRequest) {
@@ -24,7 +25,8 @@ export async function POST(req: NextRequest) {
 
     // Handle Manual Raw HTML parsing
     if (html && typeof html === 'string') {
-      const result = parseRawHtmlMenu(html);
+      const pruned = pruneHtmlContent(html);
+      const result = parseRawHtmlMenu(pruned || html);
       return NextResponse.json(result);
     }
 

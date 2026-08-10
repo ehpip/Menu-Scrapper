@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Code2, Sparkles } from 'lucide-react';
+import { pruneHtmlContent } from '@/lib/scraper/gofood/cleaner';
 
 interface ManualHtmlModalProps {
   isOpen: boolean;
@@ -26,7 +27,8 @@ export const ManualHtmlModal: React.FC<ManualHtmlModalProps> = ({
       return;
     }
     setError('');
-    onParseHtml(htmlContent.trim());
+    const pruned = pruneHtmlContent(htmlContent.trim());
+    onParseHtml(pruned || htmlContent.trim());
     onClose();
   };
 

@@ -17,6 +17,8 @@ import { ManualHtmlModal } from './manual-html-modal';
 import { DocModal } from './doc-modal';
 import { SettingsModal } from './settings-modal';
 import { MOCK_DEMO_STORE } from '@/lib/scraper/gofood/mock-data';
+import { parseRawHtmlMenu } from '@/lib/scraper/gofood/parser';
+import { pruneHtmlContent } from '@/lib/scraper/gofood/cleaner';
 import {
   saveStoreToLocal,
   loadStoreFromLocal,
@@ -175,10 +177,49 @@ export const ScraperDashboard: React.FC = () => {
       setIsExtracting(true);
       setScrapeError('');
 
+      // Prune HTML client-side to strip huge CSS, SVG, base64 data URIs, and unneeded scripts
+      const pruned = pruneHtmlContent(htmlContent);
+
+      // 1. Attempt client-side parsing first (0 network payload, completely avoids 413 limits)
+      const clientResult = parseRawHtmlMenu(pruned || htmlContent);
+
+      if (clientResult.success && clientResult.items && clientResult.items.length > 0) {
+        setIsExtracting(false);
+        const categories: MenuCategory[] = clientResult.categories || [];
+        const restaurant: Restaurant = clientResult.restaurant || { name: 'Manual Import Restaurant' };
+
+        const newStore: Store = {
+          id: generateId('store'),
+          name: restaurant.name,
+          description: restaurant.description,
+          image: restaurant.image,
+          address: restaurant.address,
+          rating: restaurant.rating,
+          categories,
+          createdAt: new Date().toISOString(),
+        };
+
+        setStore(newStore);
+        setActiveTab('items');
+
+        const totalItems = categories.flatMap((c) => c.items).length;
+        const historyItem: HistoryType = {
+          id: generateId('hist_manual'),
+          restaurantName: newStore.name,
+          sourceUrl: 'Manual HTML Import',
+          itemCount: totalItems,
+          importedAt: new Date().toISOString(),
+          storeData: newStore,
+        };
+        setHistory(addHistoryEntry(historyItem));
+        return;
+      }
+
+      // 2. Fallback: Post pruned HTML payload (~100KB instead of 10MB) to API endpoint
       fetch('/api/scrape', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html: htmlContent }),
+        body: JSON.stringify({ html: pruned || htmlContent }),
       })
         .then((res) => res.json())
         .then((data) => {
@@ -204,6 +245,17 @@ export const ScraperDashboard: React.FC = () => {
 
           setStore(newStore);
           setActiveTab('items');
+
+          const totalItems = categories.flatMap((c) => c.items).length;
+          const historyItem: HistoryType = {
+            id: generateId('hist_manual'),
+            restaurantName: newStore.name,
+            sourceUrl: 'Manual HTML Import',
+            itemCount: totalItems,
+            importedAt: new Date().toISOString(),
+            storeData: newStore,
+          };
+          setHistory(addHistoryEntry(historyItem));
         })
         .catch((err) => {
           setIsExtracting(false);

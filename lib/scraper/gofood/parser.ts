@@ -1,6 +1,7 @@
 import { fetchGofoodPage } from './fetch';
 import { extractDataFromHtml } from './extractor';
 import { normalizeExtractedData } from './normalizer';
+import { pruneHtmlContent } from './cleaner';
 import { ScraperOptions } from './types';
 import { ScrapeResponse } from '@/types/menu';
 import { MOCK_RESTAURANT, MOCK_CATEGORIES } from './mock-data';
@@ -58,13 +59,13 @@ export async function scrapeGofoodMenu(
     };
   }
 }
-
 export function parseRawHtmlMenu(
   html: string,
   fallbackName = 'Manual Import Restaurant'
 ): ScrapeResponse {
   try {
-    const rawData = extractDataFromHtml(html);
+    const prunedHtml = pruneHtmlContent(html);
+    const rawData = extractDataFromHtml(prunedHtml || html);
     const normalized = normalizeExtractedData(rawData, fallbackName);
 
     return {
